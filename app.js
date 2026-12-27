@@ -138,7 +138,33 @@ function form(action,fields,button='Save',extra=''){return '<form data-form="'+e
 function settings(){let s=S.settings;return pageHead(actionBtn('Sign out','logout','','tiny'),false)+merchantPaymentCard()+'<div class="layout equal"><section class="panel">'+panelHead('Business Profile','settings')+form('save_settings',field('name','Admin name','text',s.name)+field('business','Business name','text',s.business)+field('email','Contact email','email',s.email)+field('timezone','Display timezone','select',s.timezone,['Asia/Kolkata','UTC','America/New_York','Europe/London'])+'<label><input type="checkbox" name="notifications" '+(s.notifications?'checked':'')+'> Save notification preference</label>','Save settings')+'</section><div class="stack-panels"><section class="panel">'+panelHead('Environment & Security','keys')+info('Google sign-in protects the merchant dashboard; Gmail receipt permissions are separate. Verify payment against your bank/PSP.')+'<dl class="details"><dt>Signed-in account</dt><dd>'+esc(S.identity?.email||'Local test account')+'</dd><dt>Authentication</dt><dd>'+esc(S.identity?.provider==='firebase'?'Firebase Authentication · Google':S.identity?.provider==='google'?'Google account (direct)':'Local test mode')+'</dd><dt>Firebase UID</dt><dd>'+esc(S.identity?.uid||'Not linked')+'</dd><dt>Currency</dt><dd>INR (₹)</dd><dt>Environment</dt><dd>'+badge('Active')+' '+(sandbox()?'Sandbox':'Receipt reconciliation')+'</dd><dt>Storage</dt><dd>'+(S.storage==='firestore'?'Cloud Firestore':'Local JSON')+'</dd><dt>Network</dt><dd>Local or configured HTTPS hosting</dd><dt>Card data</dt><dd>Not collected</dd></dl></section><section class="panel">'+panelHead('Data Exports','download')+'<p style="color:var(--muted);font-size:12px;margin-bottom:12px">Download records for your local sandbox workspace.</p>'+actionBtn('Go to reports','goto','reports','subtle','reports')+'</section></div></div>';}
 function render(){if(!ready)return;navigation();$('#profile-name').textContent=S.identity?.name||S.settings.name;$('#profile-email').textContent=S.identity?.email||'Merchant admin';$('#profile-avatar').textContent=(S.identity?.name||S.settings.name||'G').charAt(0).toUpperCase();$('#business-name').textContent=(['NeonPay','PayNexora'].includes(S.settings.business)?'PayNexera':S.settings.business);chartData=null;$('#mode-label').textContent=sandbox()?'Test mode':(S.gmail?.autoConfirm?'Auto verification':'Receipt review');$('#side-mode').textContent=sandbox()?'Sandbox environment':'Reconciliation mode';$('#side-copy').textContent=sandbox()?'Test unique-amount UPI orders without real money.':'Match authenticated receipts against exact order and amount.';let html={dashboard,payments,customers,reports,'payment-setup':paymentSetup,applications,requests:paymentRequests,'developer-guide':developerGuide,'api-keys':keys,webhooks,settings}[page];$('#content').innerHTML=html?html():page==='transactions'?pageHead(exportBtn()+actionBtn('Create Payment Link','new-link','','primary','plus'))+txMetrics()+table('transactions',filtered(S.transactions)):listPage(page);if(page==='api-keys')$('#api-example').textContent='POST '+location.origin+'/api/v1/orders\nHeaders: x-pay-nexera-api-key: pay_nexera_YOUR_KEY\nContent-Type: application/json\n\n'+JSON.stringify({amount:499,order_id:'ORDER-1001',app_order_id:'ORDER-1001',customer_name:'Demo Customer',customer_id:'CUST-1'},null,2);requestAnimationFrame(drawChart);}
 function drawChart(){let canvas=$('#volume-chart');if(!canvas||!chartData)return;let rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;let ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);let days=range||Math.max(1,Math.ceil((Date.now()-Math.min(Date.now(),...chartData.map(t=>new Date(t.date).getTime())))/86400000)),selected=chartData.filter(x=>new Date(x.date)>=new Date(Date.now()-days*86400000));let count=Math.min(days,15),buckets=Array.from({length:count},(_,i)=>{let end=Date.now()-(count-1-i)*days/count*86400000,start=end-days/count*86400000;let t=selected.filter(x=>new Date(x.date)>start&&new Date(x.date)<=end);return {value:chartMode==='Transactions'?t.length:chartMode==='Successful'?t.filter(x=>x.status==='Success').length:sum(t.filter(x=>x.status==='Success'))/100,label:new Date(end).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}});let margin={l:55,r:13,t:15,b:30},cw=w-margin.l-margin.r,ch=h-margin.t-margin.b,max=Math.max(1,...buckets.map(b=>b.value))*1.15,p=buckets.map((b,i)=>[margin.l+i*cw/Math.max(1,count-1),margin.t+ch-b.value/max*ch]);ctx.font='10px system-ui';ctx.lineWidth=1;ctx.textAlign='right';for(let i=0;i<=4;i++){let y=margin.t+ch*i/4;ctx.strokeStyle='#3b2a50';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(margin.l,y);ctx.lineTo(w-margin.r,y);ctx.stroke();ctx.fillStyle='#9284ad';let val=max*(4-i)/4;ctx.fillText(chartMode!=='Volume'?Math.round(val):'₹'+(val>=1000?(val/1000).toFixed(0)+'k':val.toFixed(0)),margin.l-8,y+3)}ctx.setLineDash([]);let grad=ctx.createLinearGradient(0,margin.t,0,h-margin.b);grad.addColorStop(0,'#ad48ff9e');grad.addColorStop(1,'#a23cff05');ctx.beginPath();ctx.moveTo(p[0][0],h-margin.b);p.forEach(([x,y])=>ctx.lineTo(x,y));ctx.lineTo(p[p.length-1][0],h-margin.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle='#bd73ff';ctx.lineWidth=2.5;ctx.shadowColor='#b548ff';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#d2a0ff';p.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill()});ctx.textAlign='center';ctx.fillStyle='#a69bbd';buckets.forEach((b,i)=>{if(i===0||i===count-1||i%Math.max(1,Math.ceil(count/6))===0)ctx.fillText(b.label,p[i][0],h-6)});}
-async function load(){let res=await fetch('/api/state',{cache:'no-store'});if(res.status===401){ready=false;location.replace('/login?error=session_expired');return;}if(!res.ok)throw Error('Could not load gateway');S=await res.json();ready=true;render();}
+let loadVersion=0,activeLoads=0;
+async function load(endpoint='/api/state'){
+ const version=++loadVersion,controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),endpoint==='/api/state'?12000:25000);
+ activeLoads++;
+ try{
+  const res=await fetch(endpoint,{cache:'no-store',signal:controller.signal});
+  if(version!==loadVersion)return;
+  if(res.status===401){ready=false;S={};location.replace('/login?error=session_expired');return;}
+  if(!res.ok)throw Error('Gateway returned HTTP '+res.status);
+  const state=await res.json();
+  if(version!==loadVersion)return;
+  if(!state||!state.settings||!Array.isArray(state.orders))throw Error('Invalid gateway response');
+  S=state;ready=true;render();
+ }catch(e){if(version!==loadVersion)return;throw Error(e.name==='AbortError'?'Gateway response timed out. Please retry.':e.message);}
+ finally{clearTimeout(timer);activeLoads--;}
+}
+async function initialLoad(){
+ $('#content').innerHTML='<div class="empty" role="status">Connecting to your workspace…</div>';
+ try{await load();}
+ catch(e){
+  if(ready)return;
+  $('#content').innerHTML='<div class="info" role="alert">'+esc(e.message)+'</div><div style="margin-top:12px"><button class="btn primary" id="workspace-retry">Retry connection</button></div>';
+  $('#workspace-retry').onclick=initialLoad;
+ }
+}
+
 async function api(action,data){let r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data})});if(r.status===401){ready=false;location.replace('/login?error=session_expired');throw Error('Session ended');}let result=await r.json();if(!r.ok)throw Error(result.error||'Request failed');await load();return result.result;}
 function toast(t,error=false){let div=document.createElement('div');div.className='toast'+(error?' error':'');div.textContent=t;$('#toast').append(div);setTimeout(()=>div.remove(),4200);}
 function openModal(title,body){modalFocus=document.activeElement;$('#modal-title').textContent=title;$('#modal-body').innerHTML=body;$('#modal').hidden=false;setTimeout(()=>$('#modal-body input, #modal-body select, #close-modal')?.focus(),20);}
@@ -169,6 +195,7 @@ async function copy(text){try{await navigator.clipboard.writeText(text);toast('C
 const linkURL=id=>location.origin+'/checkout?id='+encodeURIComponent(id);
 function confirmAction(title,description,action,data){openModal(title,info(description)+form(action,Object.entries(data).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join(''),'Confirm'));}
 async function dispatch(a,id){
+ if(!ready&&a!=='logout')return;
  if(a.startsWith('view:'))return viewRecord(a.split(':')[1],id);
  if(a.startsWith('new-')||['pay-order','pay-request','edit-app-webhook','edit-app-amount','verify-receipt'].includes(a))return newModal(a,id);
  if(a==='refresh'){await load();return toast('Workspace refreshed.');}
@@ -198,7 +225,7 @@ async function dispatch(a,id){
  if(a==='rotate-app')return confirmAction('Rotate app credentials?','The previous API key and signing secret will be replaced.', 'rotate_app',{id});
  if(a==='reject-receipt')return confirmAction('Reject matched receipt?','The receipt will not confirm the order.', 'reject_receipt',{id});
  if(a==='copy-webhook-secret')return copy($('#webhook-secret')?.textContent||'');
- if(a==='logout'){let r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('Sign out failed. Retry.');ready=false;S={};return location.replace('/login');}
+ if(a==='logout'){let r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('Sign out failed. Retry.');loadVersion++;ready=false;S={};return location.replace('/login');}
  if(a==='goto'){location.hash=id;return;}
  if(a==='chart'){chartMode=id;render();return;}
  if(a==='reset'){query='';statusFilter=methodFilter='All';pageNo=1;render();return;}
@@ -225,9 +252,17 @@ document.addEventListener('change',e=>{if(e.target.id==='range'){range=Number(e.
 document.addEventListener('input',e=>{if(e.target.id==='table-query'){query=e.target.value;pageNo=1;let pos=e.target.selectionStart;render();let q=$('#table-query');q?.focus();q?.setSelectionRange(pos,pos);}else if(e.target.id==='global-search'){let q=e.target.value.trim().toLowerCase(),r=$('#search-results');if(!q||!ready){r.hidden=true;return;}let matches=['transactions','orders','customers','links','requests'].flatMap(k=>S[k].filter(x=>Object.values(x).join(' ').toLowerCase().includes(q)).slice(0,4).map(x=>({k,x}))).slice(0,12);r.innerHTML=matches.length?matches.map(({k,x})=>'<button class="search-item" data-action="'+(k==='customers'?'customer-history':'view:'+k)+'" data-id="'+esc(x.id)+'">'+esc(x.customer||x.name||x.title||x.id)+'<small>'+pageLabel(k)+' · '+esc(x.id)+'</small></button>').join(''):'<div class="empty">No matches</div>';r.hidden=false;}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();$('#sidebar').classList.remove('open');$('#search-results').hidden=true;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#global-search').focus();}if(e.key==='Tab'&&!$('#modal').hidden){let els=[...$('#modal').querySelectorAll('button:not([disabled]), input:not([type=hidden]),select,textarea,a[href]')];if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1)?.focus()}else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0]?.focus()}}});
 $('#search-icon').innerHTML=icon('search');$('#notifications').innerHTML=icon('bell');$('#notifications').onclick=()=>ready&&dispatch('activity','');$('#profile').onclick=()=>location.hash='settings';$('#menu').onclick=()=>$('#sidebar').classList.toggle('open');$('#close-modal').onclick=closeModal;$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};window.addEventListener('resize',drawChart);
-function route(){let k=location.hash.slice(1)||'dashboard';if(['verification','integrations'].includes(k))k='payment-setup';page=pages.some(x=>x[1]===k)?k:'dashboard';query='';statusFilter=methodFilter='All';pageNo=1;render();window.scrollTo(0,0);}
-window.addEventListener('hashchange',route);route();load().catch(e=>{$('#content').innerHTML='<div class="info">Could not connect to the gateway server. Restart PayNexera and reload.</div>';toast(e.message,true)});
+function route(){let k=location.hash.slice(1)||'dashboard';if(['verification','integrations'].includes(k))k='payment-setup';page=pages.some(x=>x[1]===k)?k:'dashboard';query='';statusFilter=methodFilter='All';pageNo=1;if(!ready)navigation();else render();window.scrollTo(0,0);}
+window.addEventListener('hashchange',route);route();navigation();
+$('#mode-label').textContent='Connecting';$('#side-mode').textContent='Connecting to gateway';$('#side-copy').textContent='Loading workspace securely.';
+initialLoad();
 
-if(typeof setInterval==='function')setInterval(async()=>{if(!ready)return;try{let r=await fetch('/api/auth/session',{cache:'no-store'}),j=await r.json();if(r.ok&&!j.authenticated){ready=false;S={};location.replace('/login?error=session_expired');}}catch{}},60000);
+if(typeof setInterval==='function')setInterval(async()=>{if(!ready)return;try{let r=await fetch('/api/auth/session',{cache:'no-store'}),j=await r.json();if(r.ok&&!j.authenticated){loadVersion++;ready=false;S={};location.replace('/login?error=session_expired');}}catch{}},60000);
 
-if(typeof setInterval==='function')setInterval(()=>{if(ready&&['payment-setup','requests'].includes(page)&&$('#modal').hidden&&!query)load().catch(()=>{});},20000);
+if(typeof setInterval==='function')setInterval(()=>{
+ if(!ready||activeLoads||document.hidden||!$('#modal').hidden||query)return;
+ const active=!sandbox()&&S.gmail?.connected&&S.orders.some(o=>['Pending','Review','Expired'].includes(o.status)&&Number.isFinite(o.expiresAtMs)&&Date.now()<o.expiresAtMs+600000);
+ // Background receipt matching does not block initial page load or replace authenticated data with placeholders.
+ if(active)load('/api/dashboard').catch(()=>{});
+ else if(['dashboard','payment-setup','requests','orders'].includes(page))load().catch(()=>{});
+},20000);
