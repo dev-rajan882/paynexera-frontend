@@ -1,0 +1,9 @@
+/api/* https://paynexera-backend.onrender.com/api/:splat 200!
+/auth/* https://paynexera-backend.onrender.com/auth/:splat 200!
+/oauth2callback https://paynexera-backend.onrender.com/oauth2callback 200!
+/v1/* https://paynexera-backend.onrender.com/v1/:splat 200!
+/order-status https://paynexera-backend.onrender.com/order-status 200!
+/sync https://paynexera-backend.onrender.com/sync 200!
+/healthz https://paynexera-backend.onrender.com/healthz 200!
+/login /login.html 200
+/checkout /checkout.html 200

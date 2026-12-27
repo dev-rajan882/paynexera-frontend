@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0818">
+  <link rel="icon" href="/brand-mark.png" type="image/png"><title>PayNexera — Merchant Sign In</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/login.js" defer></script>
+</head>
+<body class="login-page">
+  <div class="login-shell">
+    <header class="login-header">
+      <a class="brand" href="/login"><span class="brand-icon brand-image" aria-hidden="true"><img src="/brand-mark.png" alt=""></span><span>PayNexera<span class="brand-sub">PAYMENT GATEWAY</span></span></a>
+      <span class="login-secure"><span class="live-dot"></span> Merchant access</span>
+    </header>
+    <main class="login-main">
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="login-card-inner">
+          <div class="login-lock" aria-hidden="true"><span class="lock-shackle"></span><span class="lock-body"></span></div>
+          <h1 id="login-title">Welcome back.</h1>
+          <p class="login-description">Sign in to manage your payments, applications and settlements.</p>
+          <div id="login-message" class="login-message" role="status" aria-live="polite" hidden></div>
+          <button class="google-button" id="google-login" type="button" disabled>
+            <span class="google-mark" aria-hidden="true">G</span>
+            <span>Continue with Google</span>
+          </button>
+          <form id="local-login" hidden>
+            <label for="local-key">Local test admin key</label>
+            <input id="local-key" name="key" type="password" required autocomplete="current-password">
+            <button class="btn primary local-submit" type="submit">Sign in to test workspace</button>
+          </form>
+          <div class="login-divider"></div>
+          <div class="login-note"><span class="login-check" aria-hidden="true">✓</span><div><strong id="account-access-title">Authorized accounts only</strong><p id="account-access-copy">Use the Google account approved by your merchant administrator.</p></div></div>
+          <div class="login-note"><span class="login-check" aria-hidden="true">✓</span><div><strong>Private sign-in</strong><p>Google login does not request access to your Gmail inbox.</p></div></div>
+        </div>
+      </section>
+      <section class="login-side" aria-label="Merchant workspace">
+        <div class="login-visual">
+          <div class="login-orbit orbit-one"></div><div class="login-orbit orbit-two"></div><div class="login-orbit orbit-three"></div>
+          <div class="login-visual-icon" aria-hidden="true"><span>₹</span><div class="login-visual-tick">✓</div></div>
+        </div>
+        <div class="login-side-copy"><h2>Your payment workspace.<br>One secure sign-in.</h2><p>Access orders, payment verification, reports and developer tools in one place.</p></div>
+      </section>
+    </main>
+    <footer class="login-footer"><span>PayNexera · Merchant Console</span><span id="auth-provider-label">Google account authentication</span></footer>
+  </div>
+</body>
+</html>
