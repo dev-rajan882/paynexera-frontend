@@ -57,3 +57,6 @@
 .order-app-ref{display:block;color:var(--muted);font-size:11px;margin-top:4px;overflow-wrap:anywhere}
 
 .brand-icon.brand-image{background:none;box-shadow:none;padding:0;overflow:hidden}.brand-image img{display:block;width:100%;height:100%;object-fit:contain}
+
+/* PayNexera brand avatar: use the supplied logo without stretching. */
+.branded-avatar{padding:0!important;overflow:hidden;background:#100b21!important;flex-shrink:0}.branded-avatar img,#profile-avatar img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.brand-image img{object-fit:contain}
